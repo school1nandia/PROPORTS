@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Харьцаа ба Пропорц - Интерактив Симуляци</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid currentColor;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            border-radius: 999px;
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Дээд хэсэг / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-indigo-200">
+                    a:b
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Харьцаа ба Пропорц</h1>
+                    <p class="text-xs text-slate-500">Интерактив математикийн туршилтын лаборатори</p>
+                </div>
+            </div>
+
+            <!-- Горим сонгох товчлуурууд -->
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto">
+                <button id="modeMixBtn" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all">
+                    🧪 Шингэний хольц
+                </button>
+                <button id="modeGeoBtn" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                    📐 Дүрсийн пропорц
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Үндсэн хэсэг -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- ЗҮҮН ТАЛ: Canvas болон Удирдлага (7 багана) -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                
+                <!-- Canvas хайрцаг -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <span id="canvasTitle" class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Жүүс ба Усны хольцын туршилт
+                        </span>
+                        <span id="simStatusBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                            Ажиллаж байна
+                        </span>
+                    </div>
+                    
+                    <div class="w-full h-[320px] sm:h-[380px] relative bg-gradient-to-b from-slate-50 to-slate-100" id="canvasContainer">
+                        <canvas id="simCanvas" class="w-full h-full block"></canvas>
+                    </div>
+
+                    <!-- Удирдлагын товчлуурууд -->
+                    <div class="p-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-center gap-3">
+                        <button id="btnStart" class="flex-1 sm:flex-none min-w-[120px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-sm shadow-sm shadow-emerald-200 transition-all flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                            Эхлүүлэх
+                        </button>
+                        <button id="btnStop" class="flex-1 sm:flex-none min-w-[120px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold text-sm shadow-sm shadow-amber-200 transition-all flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+                            Зогсоох
+                        </button>
+                        <button id="btnReset" class="flex-1 sm:flex-none min-w-[140px] px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 active:scale-95 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            Дахин эхлүүлэх
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Хувьсагч удирдах гулсуурууд (Sliders) -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs">⚙️</span>
+                        Хувьсагчдыг өөрчлөх
+                    </h2>
+
+                    <!-- Хувьсагч 1 -->
+                    <div class="p-4 rounded-xl bg-orange-50/70 border border-orange-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="sliderA" id="labelA" class="font-semibold text-sm text-orange-900">
+                                Хувьсагч 1 (Жүүсний хэмжээ - a):
+                            </label>
+                            <span id="valADisplay" class="px-3 py-1 rounded-lg bg-orange-500 text-white font-bold text-sm shadow-sm">
+                                2 хэсэг
+                            </span>
+                        </div>
+                        <input type="range" id="sliderA" min="1" max="10" value="2" class="text-orange-500 [&::-webkit-slider-runnable-track]:bg-orange-200">
+                        <div class="flex justify-between text-xs text-orange-600/70 mt-1 font-medium">
+                            <span>1</span><span>5</span><span>10</span>
+                        </div>
+                    </div>
+
+                    <!-- Хувьсагч 2 -->
+                    <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="sliderB" id="labelB" class="font-semibold text-sm text-sky-900">
+                                Хувьсагч 2 (Усны хэмжээ - b):
+                            </label>
+                            <span id="valBDisplay" class="px-3 py-1 rounded-lg bg-sky-500 text-white font-bold text-sm shadow-sm">
+                                4 хэсэг
+                            </span>
+                        </div>
+                        <input type="range" id="sliderB" min="1" max="10" value="4" class="text-sky-500 [&::-webkit-slider-runnable-track]:bg-sky-200">
+                        <div class="flex justify-between text-xs text-sky-600/70 mt-1 font-medium">
+                            <span>1</span><span>5</span><span>10</span>
+                        </div>
+                    </div>
+
+                    <!-- Нэмэлт үржүүлэгч (Пропорц шалгах) -->
+                    <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="sliderK" class="font-semibold text-sm text-indigo-900">
+                                Масштаб / Пропорцын илтгэгч (k):
+                            </label>
+                            <span id="valKDisplay" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold text-sm shadow-sm">
+                                × 2 дахин
+                            </span>
+                        </div>
+                        <input type="range" id="sliderK" min="1" max="5" value="2" class="text-indigo-600 [&::-webkit-slider-runnable-track]:bg-indigo-200">
+                        <div class="flex justify-between text-xs text-indigo-600/70 mt-1 font-medium">
+                            <span>×1</span><span>×2</span><span>×3</span><span>×4</span><span>×5</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- БАРУУН ТАЛ: Тооцооллын үр дүн ба Онолын тайлбар (5 багана) -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- Тооцооллын үр дүн -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <h2 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">📊</span>
+                        Тооцооллын үр дүн
+                    </h2>
+
+                    <!-- Үндсэн харьцаа ба Пропорц -->
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                            <div class="text-xs font-medium text-slate-500 mb-1">Анхны харьцаа (a : b)</div>
+                            <div id="resRawRatio" class="text-2xl font-extrabold text-slate-800">2 : 4</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100 text-center">
+                            <div class="text-xs font-medium text-indigo-600 mb-1">Хялбарчилсан харьцаа</div>
+                            <div id="resSimpleRatio" class="text-2xl font-extrabold text-indigo-700">1 : 2</div>
+                        </div>
+                    </div>
+
+                    <!-- Пропорцын тэгшитгэл -->
+                    <div class="p-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md mb-4">
+                        <div class="text-xs uppercase tracking-wider text-indigo-100 font-semibold mb-1 text-center">Тэнцүү харьцаа буюу Пропорц</div>
+                        <div id="resProportionEq" class="text-xl sm:text-2xl font-extrabold text-center tracking-wide py-1">
+                            2 : 4 = 4 : 8
+                        </div>
+                        <div id="resCrossProduct" class="text-xs text-center text-indigo-100 mt-1 bg-white/10 py-1 px-2 rounded-lg">
+                            Захын гишүүдийн үржвэр: 2 × 8 = 16 | Дунд гишүүдийн үржвэр: 4 × 4 = 16
+                        </div>
+                    </div>
+
+                    <!-- Нарийвчилсан үзүүлэлтүүд -->
+                    <div class="space-y-2.5 text-sm">
+                        <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                            <span class="text-slate-600">Нийт хэсгийн тоо (a + b):</span>
+                            <span id="resTotal" class="font-bold text-slate-900">6 хэсэг</span>
+                        </div>
+                        <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                            <span id="resPercentALabel" class="text-slate-600">Жүүсний эзлэх хувь:</span>
+                            <span id="resPercentA" class="font-bold text-orange-600">33.3%</span>
+                        </div>
+                        <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                            <span id="resPercentBLabel" class="text-slate-600">Усны эзлэх хувь:</span>
+                            <span id="resPercentB" class="font-bold text-sky-600">66.7%</span>
+                        </div>
+                        <div class="flex justify-between items-center py-2">
+                            <span class="text-slate-600">Харьцааны утга (a ÷ b):</span>
+                            <span id="resDecimal" class="font-bold text-emerald-600">0.50</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Онолын тайлбар -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-xs">📚</span>
+                        Онолын тайлбар
+                    </h2>
+                    
+                    <div class="text-sm text-slate-600 space-y-2.5 leading-relaxed">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <strong class="text-slate-800 block mb-0.5">1. Харьцаа гэж юу вэ?</strong>
+                            Хоёр хэмжигдэхүүнийг хооронд нь хувааж жишихийг <b>харьцаа</b> гэнэ. Тэмдэглэгээ: <code class="px-1.5 py-0.5 bg-slate-200 rounded text-slate-800 font-mono">a : b</code> эсвэл <code class="px-1.5 py-0.5 bg-slate-200 rounded text-slate-800 font-mono">a / b</code>.
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <strong class="text-slate-800 block mb-0.5">2. Пропорц гэж юу вэ?</strong>
+                            Хоёр тэнцүү харьцааны тэнцэтгэлийг <b>пропорц</b> гэнэ (<code class="px-1.5 py-0.5 bg-slate-200 rounded text-slate-800 font-mono">a : b = c : d</code>). Пропорцын захын гишүүдийн үржвэр нь дунд гишүүдийн үржвэртэй тэнцүү байдаг (<code class="px-1.5 py-0.5 bg-slate-200 rounded text-slate-800 font-mono">a × d = b × c</code>).
+                        </div>
+
+                        <div id="dynamicTipBox" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                            <strong class="block mb-0.5">💡 Туршилтын дүгнэлт:</strong>
+                            <span id="dynamicTipText">2 хэсэг жүүс дээр 4 хэсэг ус хийхэд амт нь 1:2 харьцаатай ижил байна. Хэмжээг 2 дахин ихэсгэхэд (4:8) амт өөрчлөгдөхгүй!</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Төлөв болон хувьсагчид
+        const state = {
+            mode: 'mix', // 'mix' (Шингэний хольц) эсвэл 'geo' (Дүрсийн пропорц)
+            a: 2,
+            b: 4,
+            k: 2,
+            isRunning: true,
+            time: 0,
+            // Анимацийн зөөлөн шилжилтэд зориулсан утгууд
+            animA: 2,
+            animB: 4,
+            animK: 2,
+            bubbles: []
+        };
+
+        // DOM элементүүд
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        const sliderA = document.getElementById('sliderA');
+        const sliderB = document.getElementById('sliderB');
+        const sliderK = document.getElementById('sliderK');
+
+        const valADisplay = document.getElementById('valADisplay');
+        const valBDisplay = document.getElementById('valBDisplay');
+        const valKDisplay = document.getElementById('valKDisplay');
+
+        const labelA = document.getElementById('labelA');
+        const labelB = document.getElementById('labelB');
+        const canvasTitle = document.getElementById('canvasTitle');
+        const simStatusBadge = document.getElementById('simStatusBadge');
+
+        const modeMixBtn = document.getElementById('modeMixBtn');
+        const modeGeoBtn = document.getElementById('modeGeoBtn');
+
+        const btnStart = document.getElementById('btnStart');
+        const btnStop = document.getElementById('btnStop');
+        const btnReset = document.getElementById('btnReset');
+
+        // Үр дүнгийн элементүүд
+        const resRawRatio = document.getElementById('resRawRatio');
+        const resSimpleRatio = document.getElementById('resSimpleRatio');
+        const resProportionEq = document.getElementById('resProportionEq');
+        const resCrossProduct = document.getElementById('resCrossProduct');
+        const resTotal = document.getElementById('resTotal');
+        const resPercentALabel = document.getElementById('resPercentALabel');
+        const resPercentBLabel = document.getElementById('resPercentBLabel');
+        const resPercentA = document.getElementById('resPercentA');
+        const resPercentB = document.getElementById('resPercentB');
+        const resDecimal = document.getElementById('resDecimal');
+        const dynamicTipText = document.getElementById('dynamicTipText');
+
+        // Хамгийн их ерөнхий хуваагч (ХИЕХ) олох функц
+        function gcd(x, y) {
+            x = Math.abs(x);
+            y = Math.abs(y);
+            while (y) {
+                let t = y;
+                y = x % y;
+                x = t;
+            }
+            return x;
+        }
+
+        // Хөөс үүсгэх (Шингэний анимацид)
+        function initBubbles() {
+            state.bubbles = [];
+            for (let i = 0; i < 35; i++) {
+                state.bubbles.push({
+                    x: Math.random(),
+                    y: Math.random(),
+                    r: 1.5 + Math.random() * 3.5,
+                    speed: 0.2 + Math.random() * 0.5,
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        // Canvas хэмжээг дэлгэцэнд тааруулах
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        // Математик тооцоолол болон текстийг шинэчлэх
+        function updateCalculations() {
+            const a = state.a;
+            const b = state.b;
+            const k = state.k;
+
+            const divisor = gcd(a, b);
+            const simpA = a / divisor;
+            const simpB = b / divisor;
+
+            const propA = a * k;
+            const propB = b * k;
+
+            const total = a + b;
+            const pctA = ((a / total) * 100).toFixed(1);
+            const pctB = ((b / total) * 100).toFixed(1);
+            const dec = (a / b).toFixed(2);
+
+            // Гулсуурын утгуудыг шинэчлэх
+            if (state.mode === 'mix') {
+                valADisplay.textContent = `${a} хэсэг`;
+                valBDisplay.textContent = `${b} хэсэг`;
+            } else {
+                valADisplay.textContent = `${a} см`;
+                valBDisplay.textContent = `${b} см`;
+            }
+            valKDisplay.textContent = `× ${k} дахин`;
+
+            // Тооцооллын хэсгийг шинэчлэх
+            resRawRatio.textContent = `${a} : ${b}`;
+            resSimpleRatio.textContent = `${simpA} : ${simpB}`;
+            resProportionEq.textContent = `${a} : ${b} = ${propA} : ${propB}`;
+            resCrossProduct.textContent = `Захын гишүүд: ${a} × ${propB} = ${a * propB}  |  Дунд гишүүд: ${b} × ${propA} = ${b * propA}`;
+
+            resTotal.textContent = state.mode === 'mix' ? `${total} хэсэг` : `${2 * (a + b)} см (Периметр)`;
+            resPercentA.textContent = `${pctA}%`;
+            resPercentB.textContent = `${pctB}%`;
+            resDecimal.textContent = dec;
+
+            // Динамик дүгнэлт тайлбар
+            if (state.mode === 'mix') {
+                dynamicTipText.innerHTML = `<b>${a}</b> хэсэг жүүс, <b>${b}</b> хэсэг усны хольц нь хялбарчилбал <b>${simpA}:${simpB}</b> харьцаатай. Хэмжээг <b>${k}</b> дахин ихэсгэхэд (<b>${propA}:${propB}</b>) өнгө болон амтны концентрац яг ижил хэвээр хадгалагдана!`;
+            } else {
+                dynamicTipText.innerHTML = `Өргөн нь <b>${a} см</b>, урт нь <b>${b} см</b> тэгш өнцөгтийг <b>${k}</b> дахин томруулахад <b>${propA} см × ${propB} см</b> хэмжээтэй төстэй дүрс үүснэ. Талуудын харьцаа (<b>${simpA}:${simpB}</b>) өөрчлөгдөхгүй!`;
+            }
+        }
+
+        // Горим солих
+        function setMode(newMode) {
+            state.mode = newMode;
+            if (newMode === 'mix') {
+                modeMixBtn.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all";
+                modeGeoBtn.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all";
+                
+                canvasTitle.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Жүүс ба Усны хольцын туршилт`;
+                labelA.textContent = "Хувьсагч 1 (Жүүсний хэмжээ - a):";
+                labelB.textContent = "Хувьсагч 2 (Усны хэмжээ - b):";
+                resPercentALabel.textContent = "Жүүсний эзлэх хувь:";
+                resPercentBLabel.textContent = "Усны эзлэх хувь:";
+            } else {
+                modeGeoBtn.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all";
+                modeMixBtn.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all";
+                
+                canvasTitle.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span> Тэгш өнцөгтийн пропорц ба Төсөө`;
+                labelA.textContent = "Хувьсагч 1 (Өргөн - a):";
+                labelB.textContent = "Хувьсагч 2 (Урт - b):";
+                resPercentALabel.textContent = "Өргөний эзлэх хувь (a / (a+b)):";
+                resPercentBLabel.textContent = "Уртын эзлэх хувь (b / (a+b)):";
+            }
+            updateCalculations();
+        }
+
+        // ШИНГЭНИЙ ХОЛЬЦ ЗУРАХ (Canvas Mode 1)
+        function drawMixtureMode(w, h) {
+            const a = state.animA;
+            const b = state.animB;
+            const k = state.animK;
+
+            // Торлог дэвсгэр зурах
+            drawGrid(w, h);
+
+            // 1. Зүүн талд: Анхны сав (a : b)
+            const beaker1X = w * 0.28;
+            const beaker1W = Math.min(110, w * 0.22);
+            const beaker1H = h * 0.58;
+            const beakerY = h * 0.78;
+
+            drawBeaker(beaker1X, beakerY, beaker1W, beaker1H, a, b, 1, `Анхны хольц (${state.a}:${state.b})`);
+
+            // 2. Дунд хэсэгт: Тэнцүү тэмдэг ба сум
+            ctx.save();
+            ctx.fillStyle = '#4f46e5';
+            ctx.font = 'bold 28px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('=', w * 0.5, beakerY - beaker1H * 0.45);
+            
+            ctx.font = '600 12px Inter, sans-serif';
+            ctx.fillStyle = '#64748b';
+            ctx.fillText(`×${state.k} масштаб`, w * 0.5, beakerY - beaker1H * 0.45 + 24);
+            ctx.restore();
+
+            // 3. Баруун талд: Пропорциональ сав (a*k : b*k)
+            const beaker2X = w * 0.72;
+            const scaleFactor = 1 + (k - 1) * 0.14; // Савны хэмжээ бага зэрэг томорно
+            const beaker2W = Math.min(160, beaker1W * scaleFactor);
+            const beaker2H = Math.min(h * 0.68, beaker1H * (1 + (k - 1) * 0.06));
+
+            drawBeaker(beaker2X, beakerY, beaker2W, beaker2H, a * k, b * k, k, `Пропорц (${state.a * state.k}:${state.b * state.k})`);
+        }
+
+        // Шилэн сав болон доторх шингэнийг зурах туслах функц
+        function drawBeaker(cx, bottomY, bw, bh, valA, valB, mult, label) {
+            const leftX = cx - bw / 2;
+            const topY = bottomY - bh;
+            const total = valA + valB;
+            const maxCapacity = 20 * mult; // Савны дээд багтаамж
+            const fillRatio = Math.min(0.92, Math.max(0.18, total / maxCapacity));
+            
+            const liquidTotalH = bh * fillRatio;
+            const ratioA = valA / total;
+            const hA = liquidTotalH * ratioA;
+            const hB = liquidTotalH * (1 - ratioA);
+
+            ctx.save();
+
+            // Шингэний долгион (анимаци ажиллаж байвал)
+            const waveAmp = state.isRunning ? 3 : 0;
+            const wavePhase = state.time * 4;
+
+            // Доод талд: Жүүс (Улбар шар)
+            const juiceTopY = bottomY - hA;
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.85)'; // Orange-500
+            ctx.beginPath();
+            ctx.moveTo(leftX + 4, bottomY - 4);
+            ctx.lineTo(leftX + 4, juiceTopY);
+            for (let x = 0; x <= bw - 8; x += 4) {
+                const wy = Math.sin((x / bw) * Math.PI * 2 + wavePhase) * (waveAmp * 0.6);
+                ctx.lineTo(leftX + 4 + x, juiceTopY + wy);
+            }
+            ctx.lineTo(leftX + bw - 4, bottomY - 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Дээд талд: Ус (Цэнхэр)
+            const waterTopY = bottomY - liquidTotalH;
+            ctx.fillStyle = 'rgba(14, 165, 233, 0.72)'; // Sky-500
+            ctx.beginPath();
+            ctx.moveTo(leftX + 4, juiceTopY);
+            for (let x = 0; x <= bw - 8; x += 4) {
+                const wy = Math.sin((x / bw) * Math.PI * 2 + wavePhase) * (waveAmp * 0.6);
+                ctx.lineTo(leftX + 4 + x, juiceTopY + wy);
+            }
+            ctx.lineTo(leftX + bw - 4, waterTopY);
+            for (let x = bw - 8; x >= 0; x -= 4) {
+                const wy = Math.cos((x / bw) * Math.PI * 2 + wavePhase * 1.2) * waveAmp;
+                ctx.lineTo(leftX + 4 + x, waterTopY + wy);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Хөөснүүд зурах
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            state.bubbles.forEach(bub => {
+                const bx = leftX + 10 + bub.x * (bw - 20) + Math.sin(state.time * 2 + bub.wobble) * 3;
+                const by = bottomY - 8 - (bub.y * (liquidTotalH - 12));
+                if (by > waterTopY + 4 && by < bottomY - 6) {
+                    ctx.beginPath();
+                    ctx.arc(bx, by, bub.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // Холилдсон өнгөний индикатор (Савны хажууд жижиг дугуйгаар)
+            // Жүүс их бол гүн улбар шар, ус их бол цайвар шар
+            const r = Math.round(249 * ratioA + 224 * (1 - ratioA));
+            const g = Math.round(115 * ratioA + 242 * (1 - ratioA));
+            const bCol = Math.round(22 * ratioA + 254 * (1 - ratioA));
+            
+            ctx.fillStyle = `rgb(${r}, ${g}, ${bCol})`;
+            ctx.beginPath();
+            ctx.arc(cx, topY - 22, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Шилэн савны хүрээ
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 3;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(leftX, topY);
+            ctx.lineTo(leftX, bottomY - 8);
+            ctx.quadraticCurveTo(leftX, bottomY, leftX + 8, bottomY);
+            ctx.lineTo(leftX + bw - 8, bottomY);
+            ctx.quadraticCurveTo(leftX + bw, bottomY, leftX + bw, bottomY - 8);
+            ctx.lineTo(leftX + bw, topY);
+            ctx.stroke();
+
+            // Хэмжүүрийн зурааснууд
+            ctx.strokeStyle = 'rgba(71, 85, 105, 0.4)';
+            ctx.lineWidth = 1.5;
+            for (let i = 1; i <= 5; i++) {
+                const tickY = bottomY - (bh * 0.16 * i);
+                ctx.beginPath();
+                ctx.moveTo(leftX + 4, tickY);
+                ctx.lineTo(leftX + 14, tickY);
+                ctx.stroke();
+            }
+
+            // Хэсгүүдийн тоог шингэн дээр бичих
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            if (hA > 20) {
+                ctx.fillText(`Жүүс: ${Math.round(valA)}`, cx, bottomY - hA / 2 + 4);
+            }
+            if (hB > 20) {
+                ctx.fillText(`Ус: ${Math.round(valB)}`, cx, juiceTopY - hB / 2 + 4);
+            }
+
+            // Савны доорх нэр
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.fillText(label, cx, bottomY + 24);
+
+            ctx.restore();
+        }
+
+        // ДҮРСИЙН ПРОПОРЦ ЗУРАХ (Canvas Mode 2)
+        function drawGeometryMode(w, h) {
+            drawGrid(w, h);
+
+            const a = state.animA;
+            const b = state.animB;
+            const k = state.animK;
+
+            // Нэгж пикселийн хэмжээ (Дэлгэцэнд багтаахын тулд)
+            const unit = Math.min(w, h) / 48;
+
+            // 1. Зүүн талд: Анхны тэгш өнцөгт (a x b)
+            const rect1W = b * unit;
+            const rect1H = a * unit;
+            const rect1X = w * 0.25 - rect1W / 2;
+            const rect1Y = h * 0.52 - rect1H / 2;
+
+            drawProportionalRect(rect1X, rect1Y, rect1W, rect1H, state.a, state.b, '#f97316', 'rgba(249, 115, 22, 0.15)', 'Анхны дүрс');
+
+            // 2. Баруун талд: Пропорциональ тэгш өнцөгт ((a*k) x (b*k))
+            // Хэт томрохоос сэргийлж визуал масштаб тохируулах
+            const maxAllowedW = w * 0.42;
+            const maxAllowedH = h * 0.68;
+            let drawW = (b * k) * unit;
+            let drawH = (a * k) * unit;
+
+            if (drawW > maxAllowedW || drawH > maxAllowedH) {
+                const ratio = Math.min(maxAllowedW / drawW, maxAllowedH / drawH);
+                drawW *= ratio;
+                drawH *= ratio;
+            }
+
+            const rect2X = w * 0.72 - drawW / 2;
+            const rect2Y = h * 0.52 - drawH / 2;
+
+            drawProportionalRect(rect2X, rect2Y, drawW, drawH, state.a * state.k, state.b * state.k, '#4f46e5', 'rgba(79, 70, 229, 0.15)', `Пропорц (×${state.k})`);
+
+            // Төсөөгийн шугам (Диагональ өнцөг ижил гэдгийг харуулах)
+            if (state.isRunning) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.6)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 2;
+                
+                // Диагональ 1
+                ctx.beginPath();
+                ctx.moveTo(rect1X, rect1Y + rect1H);
+                ctx.lineTo(rect1X + rect1W, rect1Y);
+                ctx.stroke();
+
+                // Диагональ 2
+                ctx.beginPath();
+                ctx.moveTo(rect2X, rect2Y + drawH);
+                ctx.lineTo(rect2X + drawW, rect2Y);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawProportionalRect(x, y, rw, rh, labelA, labelB, strokeCol, fillCol, title) {
+            ctx.save();
+            
+            // Дүрс
+            ctx.fillStyle = fillCol;
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(x, y, rw, rh, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Өндөр (a) бичвэр
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`a = ${labelA}`, x - 8, y + rh / 2);
+
+            // Урт (b) бичвэр
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`b = ${labelB}`, x + rw / 2, y + rh + 8);
+
+            // Гарчиг
+            ctx.fillStyle = strokeCol;
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(title, x + rw / 2, y - 8);
+
+            ctx.restore();
+        }
+
+        // Арын торлог шугам зурах
+        function drawGrid(w, h) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+            ctx.lineWidth = 1;
+            const step = 25;
+            for (let x = 0; x < w; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = 0; y < h; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // Үндсэн анимацийн давталт
+        function animate() {
+            const rect = container.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Утгуудыг зөөлөн шилжүүлэх (Lerp)
+            state.animA += (state.a - state.animA) * 0.15;
+            state.animB += (state.b - state.animB) * 0.15;
+            state.animK += (state.k - state.animK) * 0.15;
+
+            if (state.isRunning) {
+                state.time += 0.016;
+                // Хөөснүүдийг дээш хөдөлгөх
+                state.bubbles.forEach(b => {
+                    b.y += b.speed * 0.01;
+                    if (b.y > 1) {
+                        b.y = 0;
+                        b.x = Math.random();
+                    }
+                });
+            }
+
+            if (state.mode === 'mix') {
+                drawMixtureMode(w, h);
+            } else {
+                drawGeometryMode(w, h);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Эвент сонсогчид (Event Listeners)
+        sliderA.addEventListener('input', (e) => {
+            state.a = parseInt(e.target.value, 10);
+            updateCalculations();
+        });
+
+        sliderB.addEventListener('input', (e) => {
+            state.b = parseInt(e.target.value, 10);
+            updateCalculations();
+        });
+
+        sliderK.addEventListener('input', (e) => {
+            state.k = parseInt(e.target.value, 10);
+            updateCalculations();
+        });
+
+        modeMixBtn.addEventListener('click', () => setMode('mix'));
+        modeGeoBtn.addEventListener('click', () => setMode('geo'));
+
+        // Товчлуурууд: Эхлүүлэх, Зогсоох, Дахин эхлүүлэх
+        btnStart.addEventListener('click', () => {
+            state.isRunning = true;
+            simStatusBadge.textContent = 'Ажиллаж байна';
+            simStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        });
+
+        btnStop.addEventListener('click', () => {
+            state.isRunning = false;
+            simStatusBadge.textContent = 'Зогссон';
+            simStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+        });
+
+        btnReset.addEventListener('click', () => {
+            state.a = 2;
+            state.b = 4;
+            state.k = 2;
+            state.time = 0;
+            state.isRunning = true;
+
+            sliderA.value = 2;
+            sliderB.value = 4;
+            sliderK.value = 2;
+
+            simStatusBadge.textContent = 'Ажиллаж байна';
+            simStatusBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100';
+            
+            updateCalculations();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Эхлүүлэх
+        window.onload = function() {
+            initBubbles();
+            resizeCanvas();
+            updateCalculations();
+            animate();
+        };
+    </script>
+</body>
+</html>
